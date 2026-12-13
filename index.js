@@ -139,7 +139,8 @@ async function mulai() {
         if (grupBoleh.length && jid.endsWith('@g.us') && grupBoleh.indexOf(jid) < 0) continue;   // GRUP membatasi hanya grup; chat pribadi tetap dibaca (PRIBADI=0 untuk mematikan)
         let isi = m.message;                                                         // buka pembungkus (pesan sementara, sekali lihat, dokumen+keterangan)
         for (let i = 0; i < 4; i++) { const d = isi.ephemeralMessage || isi.viewOnceMessage || isi.viewOnceMessageV2 || isi.viewOnceMessageV2Extension || isi.documentWithCaptionMessage || isi.editedMessage; if (!d || !d.message) break; isi = d.message; }
-        const dok = isi.documentMessage && /^image\//.test(isi.documentMessage.mimetype || '') ? isi.documentMessage : null;
+        const dm = isi.documentMessage, dokNama = dm ? String(dm.fileName || '') : '';
+        const dok = dm && (/^image\//.test(dm.mimetype || '') || /\.(docx?|kmz|kml)$/i.test(dokNama)) ? dm : null;   // foto, tiket Word (.docx) dan peta (.kmz/.kml) diteruskan; dokumen lain diabaikan
         const img = isi.imageMessage || dok, loc = isi.locationMessage || isi.liveLocationMessage;
         const teks = isi.conversation || (isi.extendedTextMessage && isi.extendedTextMessage.text) || (img && img.caption) || '';
         const grupJid = jid.endsWith('@g.us'), tk = Object.keys(isi);
@@ -161,7 +162,8 @@ async function mulai() {
             }
             const id = crypto.randomBytes(16).toString('hex'); media.set(id, { buf, mime: img.mimetype || 'image/jpeg' });
             setTimeout(() => media.delete(id), 30 * 60 * 1000);
-            body.url = PUBLIC_URL.replace(/\/$/, '') + '/m/' + id; body.extension = 'jpg'; body.filename = id + '.jpg';
+            const berkas = dok && /\.(docx?|kmz|kml)$/i.test(dokNama);
+            body.url = PUBLIC_URL.replace(/\/$/, '') + '/m/' + id; body.extension = berkas ? dokNama.split('.').pop().toLowerCase() : 'jpg'; body.filename = berkas ? dokNama : id + '.jpg';
           } catch (e) { console.error('foto gagal diunduh', e.message); body.galat = 'foto gagal diunduh gateway: ' + e.message; }
         }
         await kirim(body);
